@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIM//RANGE — FPS Aim Trainer</title>
+<style>
+:root{--cyan:#55f4ff;--pink:#ff4e91;--lime:#c8ff62;--bg:#07101a;--panel:#0b1928;--line:#24465b;--muted:#8ca7ba}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf8ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}canvas{display:block}
+#ui{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#14283a99,#030810ed);z-index:5}
+.panel{width:min(620px,94vw);max-height:92vh;overflow:auto;background:#081522f5;border:1px solid var(--line);padding:28px;box-shadow:0 0 70px #00111d;position:relative}
+.panel:before{content:"";position:absolute;left:0;top:0;width:4px;height:100%;background:var(--cyan)}
+.brand{color:var(--cyan);font-size:11px;letter-spacing:.25em;font-weight:900}.title{font-size:clamp(32px,7vw,52px);font-weight:950;line-height:1;margin:12px 0 8px;letter-spacing:-.04em}.title span{color:var(--cyan)}p{color:var(--muted);font-size:13px;line-height:1.65}
+button{background:var(--cyan);border:0;color:#07111a;padding:14px 16px;font-weight:900;letter-spacing:.12em;cursor:pointer;width:100%;margin-top:9px}button:hover{filter:brightness(1.12)}button.secondary{background:#12283a;color:#d8f4ff;border:1px solid var(--line)}button.pink{background:var(--pink)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.buttons button{margin:0}
+label{font-size:12px;color:#a6c0d1}.setting{display:grid;grid-template-columns:145px 1fr 55px;gap:10px;align-items:center;margin:12px 0}.setting input[type=range]{width:100%;accent-color:var(--cyan)}.setting output{text-align:right;color:var(--lime);font-size:12px;font-variant-numeric:tabular-nums}
+.check{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #183247}.check input{accent-color:var(--cyan);width:18px;height:18px}
+h2{font-size:18px;letter-spacing:.08em;margin:22px 0 12px;color:#dff9ff}.bindrow{display:grid;grid-template-columns:1fr 110px;align-items:center;padding:9px 0;border-bottom:1px solid #183247;font-size:13px}.bindrow input{width:100%;background:#102638;color:var(--cyan);border:1px solid var(--line);padding:8px;text-align:center}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}.top{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;gap:8px}.stat{background:#091827dd;border:1px solid #25485b;padding:9px 14px;text-align:right;min-width:88px}.stat small{display:block;color:#7897ad;font-size:9px;letter-spacing:.15em}.stat strong{font-size:22px;color:var(--lime)}#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}#cross:before,#cross:after{content:"";position:absolute;background:#eaffff;box-shadow:0 0 5px var(--cyan)}#cross:before{width:2px;height:22px;left:10px}#cross:after{height:2px;width:22px;top:10px}#bottom{position:absolute;bottom:18px;left:20px;right:20px;display:flex;justify-content:space-between;color:#86a4b8;font-size:10px;letter-spacing:.08em}
+#hitmark{position:absolute;left:50%;top:50%;font-size:25px;color:var(--lime);transform:translate(-50%,-50%);opacity:0}
+#modeLabel{color:var(--cyan);font-weight:900;letter-spacing:.16em}
+#countdown{position:fixed;inset:0;display:none;place-items:center;background:#02071199;color:var(--cyan);font-size:clamp(70px,18vw,150px);font-weight:1000;text-shadow:0 0 35px #55f4ff;z-index:10;pointer-events:none}\n</style>
+</head>
+<body>
+<div id="ui"><div class="panel" id="mainMenu">
+ <div class="brand">AIM//RANGE　—　TRAINING SYSTEM</div><div class="title">AIM<span>//</span>RANGE</div>
+ <p>3D FPS エイムトレーナー。練習モードとレベルを選んでトレーニング開始！</p>
+ <div class="buttons"><button id="aimMenu">エイム</button><button class="secondary" id="settingsMenu">設定</button></div>
+</div>
+<div class="panel" id="modeMenu" style="display:none">
+ <div class="brand">SELECT TRAINING</div><div class="title">MODE<span>//</span>SELECT</div>
+ <div class="buttons"><button data-mode="flick">フリック</button><button data-mode="tracking">トラッキング</button><button data-mode="normal">通常</button><button class="secondary" id="backMode">メニューに戻る</button></div>
+ <h2>レベルを選択</h2><div class="buttons"><button data-level="1" class="secondary">LEVEL 1</button><button data-level="2" class="secondary">LEVEL 2</button><button data-level="3" class="secondary">LEVEL 3</button></div>
+ <p id="selection">モードとレベルを選択してください。</p><button id="begin" disabled>START TRAINING</button>
+</div>
+<div class="panel" id="settings" style="display:none">
+ <div class="brand">CONTROL CONFIGURATION</div><div class="title">SETTINGS<span>//</span></div>
+ <h2>マウス</h2>
+ <div class="setting"><label>感度</label><input id="sens" type="range" min=".1" max="3" step=".05" value="1"><output id="sensOut">1.00</output></div>
+ <div class="setting"><label>ADS感度</label><input id="adsSens" type="range" min=".1" max="2" step=".05" value=".7"><output id="adsOut">0.70</output></div>
+ <div class="setting"><label>X軸感度</label><input id="xSens" type="range" min=".1" max="2" step=".05" value="1"><output id="xOut">1.00</output></div>
+ <div class="setting"><label>Y軸感度</label><input id="ySens" type="range" min=".1" max="2" step=".05" value="1"><output id="yOut">1.00</output></div>
+ <div class="setting"><label>視野角（FOV）</label><input id="fov" type="range" min="60" max="120" step="1" value="90"><output id="fovOut">90°</output></div>
+ <div class="check"><label>X軸の入力反転</label><input id="invertX" type="checkbox"></div><div class="check"><label>Y軸の入力反転</label><input id="invertY" type="checkbox"></div>
+ <h2>キーバインド</h2><p>入力欄をクリックしてから、割り当てたいキーを押してください。</p>
+ <div id="binds"></div><button class="secondary" id="resetBinds">キーバインドを初期設定に戻す</button>
+ <button id="backSettings">メニューに戻る</button>
+</div>
+<div class="panel" id="result" style="display:none;text-align:center">
+ <div class="brand">SESSION COMPLETE</div><div class="title">TRAINING <span>RESULT</span></div><h2 id="finalScore" style="font-size:42px;color:var(--lime)">0</h2>
+ <div class="buttons"><div class="stat"><small>HITS</small><strong id="finalHits">0</strong></div><div class="stat"><small>ACCURACY</small><strong id="finalAcc">0%</strong></div></div>
+ <button id="retry">もう一度プレイ</button><button class="secondary" id="resultMenu">メニューに戻る</button>
+</div></div>
+<div id="countdown">3</div><div id="hud"><div class="top"><div><div class="brand">AIM//RANGE</div><div id="modeLabel">NORMAL / LVL 1</div></div><div style="display:flex;gap:7px"><div class="stat"><small>TIME</small><strong id="time">60</strong></div><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>ACCURACY</small><strong id="accuracy">100%</strong></div></div></div><div id="cross"></div><div id="hitmark">✦</div><div id="bottom"><span id="help">WASD MOVE　SPACE JUMP　LMB FIRE　RMB ADS　T START/STOP　ESC MENU</span><span id="shotCount">HITS 0 / SHOTS 0</span></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111d);scene.fog=new THREE.Fog(0x07111d,22,80);
+const camera=new THREE.PerspectiveCamera(90,innerWidth/innerHeight,.1,120);camera.position.set(0,1.7,5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bdcff,0x182333,2));const dl=new THREE.DirectionalLight(0x8cecff,2);dl.position.set(4,8,3);scene.add(dl);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x101d2a,metalness:.25,roughness:.7}));floor.rotation.x=-Math.PI/2;scene.add(floor);const grid=new THREE.GridHelper(80,80,0x1b7288,0x183247);grid.position.y=.01;scene.add(grid);
+const wall=new THREE.Mesh(new THREE.BoxGeometry(50,18,1),new THREE.MeshStandardMaterial({color:0x14293b,metalness:.3}));wall.position.set(0,8,-25);scene.add(wall);
+for(let x=-20;x<=20;x+=5){let b=new THREE.Mesh(new THREE.BoxGeometry(.06,12,.06),new THREE.MeshBasicMaterial({color:0x1a6c83}));b.position.set(x,6,-24.4);scene.add(b)}
+const targets=[];const ray=new THREE.Raycaster();let mode='normal',level=1,playing=false,paused=false,ads=false,time=60,score=0,hits=0,shots=0,yaw=0,pitch=0,velY=0,onGround=true;const keys={};
+const defaults={forward:'w',left:'a',back:'s',right:'d',jump:' ',fire:'mouse0',ads:'mouse2',toggle:'t',menu:'escape'};
+let binds={...defaults};const bindLabels={forward:'前へ',left:'左へ',back:'後ろへ',right:'右へ',jump:'ジャンプ',fire:'射撃',ads:'ADS',toggle:'タイムアタック開始／停止',menu:'メニューに戻る'};
+const $=id=>document.getElementById(id),ui=$('ui'),panels=['mainMenu','modeMenu','settings','result'];
+function show(id){panels.forEach(p=>$(p).style.display=p===id?'block':'none');ui.style.display='grid';$('hud').style.display='none';document.exitPointerLock?.()}
+$('aimMenu').onclick=()=>show('modeMenu');$('settingsMenu').onclick=()=>show('settings');$('backMode').onclick=()=>show('mainMenu');$('backSettings').onclick=()=>show('mainMenu');$('resultMenu').onclick=()=>show('mainMenu');
+let chosenMode=null,chosenLevel=null;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{chosenMode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('pink',x===b));updateSelection()});
+document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{chosenLevel=+b.dataset.level;document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('pink',x===b));updateSelection()});
+function updateSelection(){$('selection').textContent=`${chosenMode||'モード未選択'} / LEVEL ${chosenLevel||'未選択'} を選択中`;$('begin').disabled=!(chosenMode&&chosenLevel)}
+$('begin').onclick=()=>{mode=chosenMode;level=chosenLevel;start()};
+const settingIds=['sens','adsSens','xSens','ySens','fov'];const outs=['sensOut','adsOut','xOut','yOut','fovOut'];
+settingIds.forEach((id,i)=>$(id).oninput=()=>{$(outs[i]).textContent=i===4?$(id).value+'°':(+$(id).value).toFixed(2);if(i===4)camera.fov=+$(id).value,camera.updateProjectionMatrix()});
+$('invertX').checked=false;$('invertY').checked=false;
+function renderBinds(){const box=$('binds');box.innerHTML='';Object.keys(defaults).forEach(k=>{let row=document.createElement('div');row.className='bindrow';row.innerHTML=`<span>${bindLabels[k]}</span><input readonly value="${displayKey(binds[k])}" data-bind="${k}">`;box.appendChild(row);row.querySelector('input').onclick=e=>{e.target.value='入力待ち…';const fn=ev=>{ev.preventDefault();binds[k]=ev.code==='Space'?' ':ev.code.toLowerCase();e.target.value=displayKey(binds[k]);window.removeEventListener('keydown',fn)};window.addEventListener('keydown',fn)}})}
+function displayKey(k){return k===' '?'SPACE':k.startsWith('mouse')?({mouse0:'左クリック',mouse2:'右クリック'}[k]||k):k.toUpperCase()}
+renderBinds();$('resetBinds').onclick=()=>{binds={...defaults};renderBinds()};
+const geo=new THREE.IcosahedronGeometry(1,1),ringGeo=new THREE.TorusGeometry(1.25,.04,8,36);
+function randomSpot(){return new THREE.Vector3((Math.random()-.5)*[17,23,29][level-1],2.1+Math.random()*[7,10,13][level-1],-9-Math.random()*[13,17,21][level-1])}
+function spawn(){let g=new THREE.Group(),size=[.52,.32,.19][level-1];let mat=new THREE.MeshStandardMaterial({color:mode==='tracking'?0x55f4ff:0xff4e91,emissive:mode==='tracking'?0x155a66:0x6e1437,emissiveIntensity:1.2});let orb=new THREE.Mesh(geo,mat);orb.scale.setScalar(size);g.add(orb);let ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0x55f4ff}));ring.scale.setScalar(size);g.add(ring);g.position.copy(randomSpot());g.userData={base:g.position.clone(),t:0,dest:randomSpot(),moveTimer:0,size};scene.add(g);targets.push(g)}
+function clearTargets(){targets.forEach(t=>scene.remove(t));targets.length=0}
+function spawnSet(){clearTargets();let n=mode==='tracking'?1:[5,8,11][level-1];for(let i=0;i<n;i++)spawn()}
+function start(){playing=true;paused=false;timed=false;counting=false;time=60;score=hits=shots=0;yaw=pitch=0;camera.position.set(0,1.7,5);camera.fov=+$('fov').value;camera.updateProjectionMatrix();spawnSet();$('modeLabel').textContent=mode.toUpperCase()+' / LVL '+level+'　— PRACTICE';updateHud();ui.style.display='none';$('hud').style.display='block';renderer.domElement.requestPointerLock()}
+function updateHud(){$('time').textContent=timed?Math.ceil(time):'--';$('score').textContent=score;$('accuracy').textContent=(shots?Math.round(hits/shots*100):100)+'%';$('shotCount').textContent=`HITS ${hits} / SHOTS ${shots}`}
+function finish(){playing=false;timed=false;counting=false;document.exitPointerLock?.();show('result');$('finalScore').textContent=score;$('finalHits').textContent=hits;$('finalAcc').textContent=(shots?Math.round(hits/shots*100):0)+'%'}
+$('retry').onclick=()=>{show('modeMenu')};
+function beginTimed(){if(!playing||counting||timed)return;counting=true;document.exitPointerLock?.();let n=3;$('countdown').style.display='grid';$('countdown').textContent=n;const tick=()=>{if(!counting)return;if(n>1){n--; $('countdown').textContent=n;setTimeout(tick,1000)}else{$('countdown').textContent='GO!';setTimeout(()=>{$('countdown').style.display='none';counting=false;timed=true;time=60;score=hits=shots=0;updateHud();renderer.domElement.requestPointerLock()},650)}};setTimeout(tick,1000)}
+let timed=false,counting=false;
+function keyMatch(code,bind){return bind===' '&&code==='Space'||bind===code.toLowerCase()}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(keyMatch(e.code,binds.menu)&&playing){playing=false;counting=false;timed=false;$('countdown').style.display='none';show('mainMenu')}if(keyMatch(e.code,binds.toggle)){if(playing)beginTimed();else if(!counting)start()}if(keyMatch(e.code,binds.jump)&&onGround){velY=5.8;onGround=false}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&playing){let adsMult=ads?+$('adsSens').value:1;yaw-=e.movementX*.002*(+$('sens').value)*(+$('xSens').value)*adsMult*( $('invertX').checked?-1:1);pitch-=e.movementY*.002*(+$('sens').value)*(+$('ySens').value)*adsMult*( $('invertY').checked?-1:1);pitch=Math.max(-1.45,Math.min(1.45,pitch));camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}});
+document.addEventListener('mousedown',e=>{if(e.button===2){ads=true;if(playing)camera.fov=Math.max(45,+$('fov').value-18);camera.updateProjectionMatrix()}if(e.button===0&&playing&&document.pointerLockElement===renderer.domElement){shots++;ray.setFromCamera(new THREE.Vector2(0,0),camera);let inter=ray.intersectObjects(targets.flatMap(t=>t.children));if(inter.length){let target=inter[0].object.parent;hits++;score+=100;let mark=$('hitmark');mark.style.opacity=1;setTimeout(()=>mark.style.opacity=0,100);if(mode==='tracking'){/* tracking target stays alive and can be hit repeatedly */}else if(mode==='flick'){target.position.copy(randomSpot());target.userData.base.copy(target.position);target.userData.moveTimer=0;}else if(mode==='normal'){scene.remove(target);targets.splice(targets.indexOf(target),1);spawn();}}updateHud()}});
+document.addEventListener('mouseup',e=>{if(e.button===2){ads=false;camera.fov=+$('fov').value;camera.updateProjectionMatrix()}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+if(playing){
+ if(timed){time-=dt;if(time<=0){time=0;updateHud();finish()}}
+ if(document.pointerLockElement===renderer.domElement){
+  let d=new THREE.Vector3();
+  if(keys['KeyW']||keys[binds.forward.toUpperCase()])d.z-=1;
+  if(keys['KeyS']||keys[binds.back.toUpperCase()])d.z+=1;
+  if(keys['KeyA']||keys[binds.left.toUpperCase()])d.x-=1;
+  if(keys['KeyD']||keys[binds.right.toUpperCase()])d.x+=1;
+  d.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(d,dt*7);
+  camera.position.x=Math.max(-20,Math.min(20,camera.position.x));camera.position.z=Math.max(-1,Math.min(12,camera.position.z));
+  velY-=dt*14;camera.position.y+=velY*dt;if(camera.position.y<=1.7){camera.position.y=1.7;velY=0;onGround=true}
+ }
+ targets.forEach(t=>{t.userData.t+=dt;t.userData.moveTimer+=dt;
+  if(mode==='tracking'){if(t.userData.moveTimer>[1.1,.75,.48][level-1]){t.userData.dest=randomSpot();t.userData.moveTimer=0}t.position.lerp(t.userData.dest,dt*[1.8,2.7,3.7][level-1]);}
+  else if(mode==='flick'){/* moves only when hit */}
+ });
+ updateHud();
+}
+renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
